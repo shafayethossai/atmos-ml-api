@@ -1,9 +1,8 @@
-# ML API — private files
+# ML API — private & generated files
 .env
+.venv/
 atmos_bundle/
 atmos_live.db
 __pycache__/
 *.pyc
-*.pyo
 *.PublishSettings
-.venv/
