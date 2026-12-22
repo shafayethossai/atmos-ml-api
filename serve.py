@@ -206,6 +206,7 @@ def hourly_ep(device_id:str,location:str=DEFAULT_CITY,x_api_key:str=Header(defau
     cur['pm10']=round(pm10_now,1) if pm10_now is not None else None
     resp['current']=cur
     if len(run)<25: resp['message']=f'Collecting {len(run)}/25'; return resp
+    run=run.copy(); run['aqi']=run.apply(lambda row: compute_aqi(**{p:row[p] for p in POLLUTANTS}),axis=1)  # features use aqi lags, as in training CELL 4
     F_row=hourly_features(run); cm=hourly_per_city[city]
     for col in cm['features']:
         if col not in F_row.columns: F_row[col]=0
