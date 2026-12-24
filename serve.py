@@ -73,10 +73,21 @@ class DailyForecasterCity:
             preds = [float(m.predict(xa[None])[0]) for m in cands]
             yhat[h-1] = base[h-1] + (np.mean(preds) if preds else 0.0)
         yhat = np.clip(yhat, self.lo, self.hi)
-        band = 15 + 0.5 * np.arange(1, self.H+1)
+        # 90% band from the backtest residual quantiles saved per horizon
+        # (resid_q[h] = (q05, q95) of actual - forecast). Falls back to a fixed
+        # widening band only for horizons that have no saved quantiles.
+        rq = getattr(self, 'resid_q', None) or {}
+        low = np.empty(self.H); high = np.empty(self.H)
+        for h in range(1, self.H+1):
+            q = rq.get(h)
+            if q is not None and len(q) == 2 and all(np.isfinite(q)):
+                low[h-1], high[h-1] = yhat[h-1] + q[0], yhat[h-1] + q[1]
+            else:
+                band = 15 + 0.5 * h
+                low[h-1], high[h-1] = yhat[h-1] - band, yhat[h-1] + band
         return pd.DataFrame({'date':fut,'h':np.arange(1,self.H+1),'climatology':base,
-                             'forecast':yhat,'low':np.clip(yhat-band,self.lo,self.hi),
-                             'high':np.clip(yhat+band,self.lo,self.hi)}).set_index('date')
+                             'forecast':yhat,'low':np.clip(low,self.lo,self.hi),
+                             'high':np.clip(high,self.lo,self.hi)}).set_index('date')
 
 DB_PATH     = os.environ.get('ATMOS_DB_PATH', 'atmos_live.db')
 PORT        = int(os.environ.get('PORT', 8000))
